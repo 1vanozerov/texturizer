@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="style.css">
 <body class="empty">
 <header>
-<div id="tabs"><button class="on" id="editTab">Extract</button><button id="fxTab" disabled>Postprocess</button><button id="genTab">Generator</button><button id="drawTab">Draw</button></div><span id="fileName"></span><span class="grow"></span>
+<div id="tabs"><button class="on" id="editTab">Extract</button><button id="fxTab" disabled>Postprocess</button><button id="genTab">Generator</button><button id="drawTab">Draw</button></div><span id="fileName"></span><span class="grow"></span><span id="info"></span>
 <button id="open">Add images</button><button id="help">Keys</button>
 <input id="file" multiple type="file" accept="image/*" hidden>
 </header>
@@ -87,9 +87,9 @@
 <button id="shuffle">Random seed</button>
 <div class="row"><button id="stack">Pin layer</button><button id="clearLayer" disabled>Clear</button></div>
 <label id="layerLabel">Mix<input type="range" min="0" max="100" value="35" id="mix" disabled></label>
-<span id="layerInfo" class="hint">Pin a map, then choose another.</span>
+<span id="layerInfo" class="hint"></span>
 <button id="sendDither">Apply to region</button><button id="genSet">Preset pack ZIP</button>
-<div class="bar">Unity import</div><div class="hint">Point · Repeat · sRGB off<br>Compression off · Mipmaps off<br>Sample red channel</div><div id="genActions" class="row"><button id="genAdd">Add as source</button><button id="genSave" class="on">Save PNG</button></div>
+<div id="genActions" class="row"><button id="genAdd">Add as source</button><button id="genSave" class="on">Save PNG</button></div>
 </div></div>
 <div id="paint">
 <div id="paintTop">
@@ -100,7 +100,7 @@
 <div id="tools">
 <div id="toolList"></div>
 <div id="wandOptions" hidden><label>Tolerance<input id="wandRange" type="number" value="0" min="0" max="255"></label><label>Adjacent<input id="adjacent" type="checkbox" checked></label></div>
-<label>Size<input type="number" id="brush" min="1" max="128" value="1"></label>
+<label id="brushDimensions" title="Brush size"><input type="number" id="brush" aria-label="Brush size" min="1" max="128" value="1"><span>×</span><output id="brushSize" for="brush">1 px</output></label>
 <label title="Remove corner pixels in 1 px pencil strokes">Pixel perfect<input type="checkbox" id="perfectPen"></label>
 <label>Filled<input type="checkbox" id="solid"></label>
 <label>Mirror X<input type="checkbox" id="symX"></label>
@@ -116,7 +116,7 @@
 <span></span><button id="flipPixelsX">Flip H</button><button id="flipPixelsY">Flip V</button><button id="turnPixels">Rotate 90°</button>
 <span></span><button id="copyPixels">Copy to layer</button><button id="cutPixels">Cut to layer</button>
 </div>
-<div id="board"><div id="paper"><canvas id="art"></canvas><div id="pixelLines"></div><div id="selection" hidden><svg id="edges" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><path/><path/></svg></div></div></div></div>
+<div id="board"><canvas id="brushGhost" hidden aria-hidden="true"></canvas><div id="paper"><canvas id="art"></canvas><div id="pixelLines"></div><div id="selection" hidden><svg id="edges" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><path/><path/></svg></div></div></div></div>
 <div id="paintRight">
 <div class="bar">Palette<button id="foldPalette" aria-expanded="true">Collapse</button></div>
 <div class="row"><input type="color" id="ink" value="#e5e3dc" aria-label="Foreground"><input id="hex" maxlength="7" value="#e5e3dc" aria-label="Hex"><button id="swapColors" title="Swap (X)">Swap</button><input type="color" id="ink2" value="#191c25" aria-label="Background"></div>
@@ -137,16 +137,16 @@
 <div id="paintBottom"><button id="copyArt">Copy</button><button id="cutArt">Cut</button><button id="pasteArt" disabled>Paste</button><button id="deselect">Deselect</button><button id="undoArt">Undo</button><button id="redoArt">Redo</button><span id="coords"></span><span class="grow"></span><button id="artMinus">−</button><button id="actual">100%</button><button id="artPlus">+</button><button id="fitArt">Fit</button></div>
 </div>
 <dialog id="artGuide"><div class="bar">Draw controls</div><dl>
-<dt>B / E / I / G</dt><dd>Pencil / eraser / pick / fill</dd>
+<dt>B / E / G</dt><dd>Pencil / eraser / fill</dd>
 <dt>L / R / O</dt><dd>Line / rectangle / ellipse</dd>
 <dt>S / Q / W</dt><dd>Rectangle / lasso / magic wand</dd>
-<dt>Shift / Alt</dt><dd>Add / subtract from outside · both to intersect</dd>
+<dt>Shift / Alt</dt><dd>Drag to add / subtract · both to intersect</dd>
 <dt>Drag inside</dt><dd>Move pixels · Alt to duplicate</dd>
 <dt>M</dt><dd>Move selection or layer · drag corners to resize</dd>
 <dt>Arrows</dt><dd>Nudge · Shift for 10 px</dd>
 <dt>Ctrl / ⌘ A, D</dt><dd>Select all / deselect · Shift + Ctrl / ⌘ I to invert</dd>
 <dt>Ctrl / ⌘ J</dt><dd>Copy selection to layer · Shift to cut</dd>
-<dt>Alt + click</dt><dd>Sample visible color</dd>
+<dt>Hold Option / Alt / I</dt><dd>Click to sample visible color</dd>
 <dt>Right click</dt><dd>Use secondary color</dd>
 <dt>X / [ / ]</dt><dd>Swap colors / brush size</dd>
 <dt>Space + drag</dt><dd>Pan</dd>
@@ -163,7 +163,7 @@
 <dialog id="newDialog"><form id="newForm"><div class="bar">New canvas</div><input id="artName" value="texture" required aria-label="Name"><label>Width<input id="artW" type="number" min="1" max="8192" value="128" required></label><label>Height<input id="artH" type="number" min="1" max="8192" value="128" required></label><div class="row"><button id="cancelArt" type="button">Cancel</button><button class="on">Create</button></div></form></dialog>
 <dialog id="paletteDialog"><form id="paletteForm"><div class="bar">Save palette</div><input id="palName" required maxlength="64" aria-label="Palette name"><div class="row"><button type="button" id="cancelPal">Cancel</button><button class="on">Save</button></div></form></dialog>
 
-<footer><span id="saveStatus" role="status">Restoring…</span><button id="undoSource" hidden>Undo removal</button><span id="tip">Ready</span><span id="error" role="status" hidden></span><span class="grow"></span><span id="info"></span></footer>
+<footer><span id="saveStatus" role="alert"></span><button id="undoSource" hidden>Undo removal</button><span id="error" role="status" hidden></span></footer>
 <dialog id="large"><div class="bar"><span id="dimensions"></span><form method="dialog"><button>Close</button></form></div><canvas id="big"></canvas></dialog>
 <dialog id="sheet">
 <div class="bar">Texture atlas<form method="dialog"><button>Close</button></form></div>

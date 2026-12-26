@@ -170,13 +170,12 @@ function hand(){return space||$('hand').classList.contains('on')}
 const cornerNames=['top left','top right','bottom right','bottom left']
 function updateGuide(){
  const pan=$('hand').classList.contains('on'),count=draft?.length||0
- $('stepCount').textContent=pan?'Pan':draft?(count+1)+' / 4':active?'Edit':'Start'
- const hint=pan?'Drag the image · Click Pan to return':draft?'Click '+cornerNames[count]+' corner':active?'Drag corners to adjust perspective':'Click top left corner to start'
+ $('stepCount').textContent=!pan&&draft?(count+1)+' / 4':''
+ const hint=!pan&&draft?cornerNames[count]:''
  if($('instruction').textContent!==hint)$('instruction').textContent=hint
  $('undoPoint').hidden=!count||pan
  $('cancelPoint').hidden=!draft||pan||(!count&&!active)
  $('add').hidden=!!draft&&!pan
- $('tip').textContent=pan?'Pan':draft?'Four corners clockwise · Esc cancels':active?'Click empty space to start another region · N to overlap':'N · New region'
  view.style.cursor=hand()?'grab':'crosshair'
 }
 function startRegion(){
@@ -297,7 +296,6 @@ $('removeSource').onclick=()=>{
  else{
  current=-1;photo=pixels=active=draft=hover=null;W=H=0
  $('info').textContent=$('fileName').textContent=''
- $('tip').textContent='Ready'
  ctx.clearRect(0,0,vw,vh)
  }
  refresh()
@@ -387,7 +385,7 @@ for(let id of ['save','all','copy'])$(id).onclick=async()=>{
  let fmt=$('format').value.toLowerCase(),type='image/'+fmt,ext=fmt==='jpeg'?'jpg':fmt
  let filename=q=>q.name.replace(/[\\/:*?"<>|]/g,'_')+'.'+ext
  if(id==='copy'){
- await navigator.clipboard.write([new ClipboardItem({'image/png':encode(active,'image/png')})]);status='Copied'
+ await navigator.clipboard.write([new ClipboardItem({'image/png':encode(active,'image/png')})])
  }else if(id==='save')download(await encode(active,type),filename(active))
  else{
  const files={}

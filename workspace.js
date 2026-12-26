@@ -209,13 +209,9 @@ function restoreWorkspace(s,asset){
 }
 const sessionAssets=new WeakMap(),sessionStatus=$('saveStatus')
 let sessionDB,sessionReady=false,sessionVersion=0,sessionKeys=new Set(),sessionSignature='',sessionTimer,sessionLoading=true
-function sessionMessage(text,failed=false){
- sessionStatus.textContent=text
- sessionStatus.classList.toggle('failed',failed)
-}
 function sessionFailure(error){
  console.error('Workspace',error)
- sessionMessage(error?.name==='ConstraintError'?'Changed in another tab · reload':error?.name==='QuotaExceededError'?'Storage full · not saved':'Autosave unavailable',true)
+ sessionStatus.textContent=error?.name==='ConstraintError'?'Changed in another tab · reload':error?.name==='QuotaExceededError'?'Storage full · not saved':'Autosave unavailable'
  sessionReady=false
 }
 function writeWorkspace(){
@@ -237,12 +233,10 @@ function writeWorkspace(){
  const state=workspaceSnapshot(asset),signature=JSON.stringify(state)
  if(signature===sessionSignature)return
  const version=sessionVersion+1
- sessionMessage('Saving…')
  tx=sessionDB.transaction('workspace','readwrite')
  const store=tx.objectStore('workspace')
  tx.onabort=()=>{if(sessionReady)sessionFailure(tx.error)}
  store.add(true,version)
- tx.oncomplete=()=>{if(version===sessionVersion&&sessionReady)sessionMessage('Saved locally')}
  for(const [id,value] of fresh){
  if(value instanceof HTMLCanvasElement){
  const {width:w,height:h}=value
@@ -302,9 +296,7 @@ async function startWorkspace(){
  sessionKeys=new Set(saved.keys);sessionVersion=saved.version
  sessionSignature=JSON.stringify(saved.state)
  restoreWorkspace(saved.state,id=>assets.get(id))
- sessionMessage('Saved locally')
  }else{
- sessionMessage('')
  sessionSignature=JSON.stringify(workspaceSnapshot(()=>null))
  }
  sessionReady=true

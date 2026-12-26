@@ -202,7 +202,6 @@ function setFamily(index){
  $('presets').replaceChildren()
  $('colorMode').selectedIndex=index===2?3:0
  $('genSet').textContent=['Threshold pack ZIP','Noise pack ZIP','Pattern pack ZIP'][index]
- $('genPanel').querySelectorAll('.bar:not(:first-child),.bar:not(:first-child)+.hint').forEach(el=>el.hidden=index!==0)
  showColors()
  for(const i of families[index]){
  const [title,n]=methods[i],b=document.createElement('button')
@@ -262,7 +261,7 @@ $('stack').onclick=()=>{
 $('clearLayer').onclick=()=>{
  layer=null
  $('mix').disabled=$('clearLayer').disabled=true
- $('layerInfo').textContent='Pin a map, then choose another.'
+ $('layerInfo').textContent=''
  generate()
 }
 setFamily(0)

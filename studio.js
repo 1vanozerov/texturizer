@@ -6,7 +6,9 @@ function switchMode(next,follow=true){
  const leaving=mode==='draw'
  if(leaving){
  if(stroke)return
+ resetPicker()
  if(follow)focusDrawing(next)
+ $('info').textContent=photo?W+' × '+H+' px':''
  if(next==='fx'&&!active)next='edit'
  }
  mode=next

@@ -66,7 +66,6 @@ footer{height:32px;color:var(--dim);font-size:18px;border-top:1px solid var(--li
 
 
 #error{color:#ffa8ab}
-footer:has(#error:not([hidden])) #tip{display:none}
 dialog{background:var(--panel);border:2px solid var(--line);color:inherit;padding:20px;width:min(460px,92%)}
 dialog::backdrop{background:#08090ece}
 dialog .bar{border:0;padding:0;color:var(--milk)}
@@ -125,7 +124,7 @@ aside button,aside input,aside select{height:32px}
 #sheetOptions input[type=number]{height:32px}
 #tabs{display:flex;gap:4px}
 #tabs button{padding:0 10px}
-#effects,#generator,#fxPanel,[data-mode=fx] section,[data-mode=fx] .transforms,[data-mode=fx] #preview,[data-mode=gen] main,[data-mode=gen] #fileName,[data-mode=gen] #info,[data-mode=gen] #tip{display:none}
+#effects,#generator,#fxPanel,[data-mode=fx] section,[data-mode=fx] .transforms,[data-mode=fx] #preview,[data-mode=gen] main,[data-mode=gen] #fileName,[data-mode=gen] #info{display:none}
 #sources{width:100%;flex-shrink:0}
 #whole{flex-shrink:0}
 #pot,#filter{width:50%;font-size:18px;padding:0 4px}
@@ -358,14 +357,23 @@ header{flex-wrap:wrap;height:auto;padding:6px;gap:4px}
 #removeSource{flex-shrink:0;font-size:17px;color:#edb3b8;padding:0 6px}
 #undoSource{height:25px;font-size:17px;color:var(--lilac)}
 #undoSource[hidden],[data-mode=draw] #undoSource,[data-mode=gen] #undoSource{display:none}
-#saveStatus{font-size:16px;flex-shrink:0;color:var(--dim);order:1}
-#saveStatus.failed{color:#ff9999}
-@media(max-width:820px){footer #tip{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}}
+
+#info{font-size:17px;color:var(--dim);white-space:nowrap}
+#layerInfo:empty,#stepCount:empty,#saveStatus:empty{display:none}
+#saveStatus{font-size:17px;color:#ff9999}
+#instruction{text-transform:capitalize}
+footer:not(:has(#error:not([hidden]),#saveStatus:not(:empty),#undoSource:not([hidden]))),body:is([data-mode=draw],[data-mode=gen]) footer:not(:has(#error:not([hidden]),#saveStatus:not(:empty))){display:none}
+#board.picking,#board.picking #selection i{cursor:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M3 21l1-5L14 6l4 4L8 20zM11 5l8 8M14 7l4-4a2.1 2.1 0 0 1 3 3l-4 4z' fill='white' stroke='%23101218' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E") 3 21,crosshair!important}
+#brushGhost{position:absolute;inset:0;pointer-events:none;z-index:2}
+#board.brushing{cursor:none!important}
+#brushDimensions{gap:4px;white-space:nowrap;font-size:17px}
+#brushDimensions #brush{width:55px}
+#brushSize{min-width:36px;text-align:right}
 
 </style>
 <body class="empty">
 <header>
-<div id="tabs"><button class="on" id="editTab">Extract</button><button id="fxTab" disabled>Postprocess</button><button id="genTab">Generator</button><button id="drawTab">Draw</button></div><span id="fileName"></span><span class="grow"></span>
+<div id="tabs"><button class="on" id="editTab">Extract</button><button id="fxTab" disabled>Postprocess</button><button id="genTab">Generator</button><button id="drawTab">Draw</button></div><span id="fileName"></span><span class="grow"></span><span id="info"></span>
 <button id="open">Add images</button><button id="help">Keys</button>
 <input id="file" multiple type="file" accept="image/*" hidden>
 </header>
@@ -445,9 +453,9 @@ header{flex-wrap:wrap;height:auto;padding:6px;gap:4px}
 <button id="shuffle">Random seed</button>
 <div class="row"><button id="stack">Pin layer</button><button id="clearLayer" disabled>Clear</button></div>
 <label id="layerLabel">Mix<input type="range" min="0" max="100" value="35" id="mix" disabled></label>
-<span id="layerInfo" class="hint">Pin a map, then choose another.</span>
+<span id="layerInfo" class="hint"></span>
 <button id="sendDither">Apply to region</button><button id="genSet">Preset pack ZIP</button>
-<div class="bar">Unity import</div><div class="hint">Point · Repeat · sRGB off<br>Compression off · Mipmaps off<br>Sample red channel</div><div id="genActions" class="row"><button id="genAdd">Add as source</button><button id="genSave" class="on">Save PNG</button></div>
+<div id="genActions" class="row"><button id="genAdd">Add as source</button><button id="genSave" class="on">Save PNG</button></div>
 </div></div>
 <div id="paint">
 <div id="paintTop">
@@ -458,7 +466,7 @@ header{flex-wrap:wrap;height:auto;padding:6px;gap:4px}
 <div id="tools">
 <div id="toolList"></div>
 <div id="wandOptions" hidden><label>Tolerance<input id="wandRange" type="number" value="0" min="0" max="255"></label><label>Adjacent<input id="adjacent" type="checkbox" checked></label></div>
-<label>Size<input type="number" id="brush" min="1" max="128" value="1"></label>
+<label id="brushDimensions" title="Brush size"><input type="number" id="brush" aria-label="Brush size" min="1" max="128" value="1"><span>×</span><output id="brushSize" for="brush">1 px</output></label>
 <label title="Remove corner pixels in 1 px pencil strokes">Pixel perfect<input type="checkbox" id="perfectPen"></label>
 <label>Filled<input type="checkbox" id="solid"></label>
 <label>Mirror X<input type="checkbox" id="symX"></label>
@@ -474,7 +482,7 @@ header{flex-wrap:wrap;height:auto;padding:6px;gap:4px}
 <span></span><button id="flipPixelsX">Flip H</button><button id="flipPixelsY">Flip V</button><button id="turnPixels">Rotate 90°</button>
 <span></span><button id="copyPixels">Copy to layer</button><button id="cutPixels">Cut to layer</button>
 </div>
-<div id="board"><div id="paper"><canvas id="art"></canvas><div id="pixelLines"></div><div id="selection" hidden><svg id="edges" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><path/><path/></svg></div></div></div></div>
+<div id="board"><canvas id="brushGhost" hidden aria-hidden="true"></canvas><div id="paper"><canvas id="art"></canvas><div id="pixelLines"></div><div id="selection" hidden><svg id="edges" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><path/><path/></svg></div></div></div></div>
 <div id="paintRight">
 <div class="bar">Palette<button id="foldPalette" aria-expanded="true">Collapse</button></div>
 <div class="row"><input type="color" id="ink" value="#e5e3dc" aria-label="Foreground"><input id="hex" maxlength="7" value="#e5e3dc" aria-label="Hex"><button id="swapColors" title="Swap (X)">Swap</button><input type="color" id="ink2" value="#191c25" aria-label="Background"></div>
@@ -495,16 +503,16 @@ header{flex-wrap:wrap;height:auto;padding:6px;gap:4px}
 <div id="paintBottom"><button id="copyArt">Copy</button><button id="cutArt">Cut</button><button id="pasteArt" disabled>Paste</button><button id="deselect">Deselect</button><button id="undoArt">Undo</button><button id="redoArt">Redo</button><span id="coords"></span><span class="grow"></span><button id="artMinus">−</button><button id="actual">100%</button><button id="artPlus">+</button><button id="fitArt">Fit</button></div>
 </div>
 <dialog id="artGuide"><div class="bar">Draw controls</div><dl>
-<dt>B / E / I / G</dt><dd>Pencil / eraser / pick / fill</dd>
+<dt>B / E / G</dt><dd>Pencil / eraser / fill</dd>
 <dt>L / R / O</dt><dd>Line / rectangle / ellipse</dd>
 <dt>S / Q / W</dt><dd>Rectangle / lasso / magic wand</dd>
-<dt>Shift / Alt</dt><dd>Add / subtract from outside · both to intersect</dd>
+<dt>Shift / Alt</dt><dd>Drag to add / subtract · both to intersect</dd>
 <dt>Drag inside</dt><dd>Move pixels · Alt to duplicate</dd>
 <dt>M</dt><dd>Move selection or layer · drag corners to resize</dd>
 <dt>Arrows</dt><dd>Nudge · Shift for 10 px</dd>
 <dt>Ctrl / ⌘ A, D</dt><dd>Select all / deselect · Shift + Ctrl / ⌘ I to invert</dd>
 <dt>Ctrl / ⌘ J</dt><dd>Copy selection to layer · Shift to cut</dd>
-<dt>Alt + click</dt><dd>Sample visible color</dd>
+<dt>Hold Option / Alt / I</dt><dd>Click to sample visible color</dd>
 <dt>Right click</dt><dd>Use secondary color</dd>
 <dt>X / [ / ]</dt><dd>Swap colors / brush size</dd>
 <dt>Space + drag</dt><dd>Pan</dd>
@@ -521,7 +529,7 @@ header{flex-wrap:wrap;height:auto;padding:6px;gap:4px}
 <dialog id="newDialog"><form id="newForm"><div class="bar">New canvas</div><input id="artName" value="texture" required aria-label="Name"><label>Width<input id="artW" type="number" min="1" max="8192" value="128" required></label><label>Height<input id="artH" type="number" min="1" max="8192" value="128" required></label><div class="row"><button id="cancelArt" type="button">Cancel</button><button class="on">Create</button></div></form></dialog>
 <dialog id="paletteDialog"><form id="paletteForm"><div class="bar">Save palette</div><input id="palName" required maxlength="64" aria-label="Palette name"><div class="row"><button type="button" id="cancelPal">Cancel</button><button class="on">Save</button></div></form></dialog>
 
-<footer><span id="saveStatus" role="status">Restoring…</span><button id="undoSource" hidden>Undo removal</button><span id="tip">Ready</span><span id="error" role="status" hidden></span><span class="grow"></span><span id="info"></span></footer>
+<footer><span id="saveStatus" role="alert"></span><button id="undoSource" hidden>Undo removal</button><span id="error" role="status" hidden></span></footer>
 <dialog id="large"><div class="bar"><span id="dimensions"></span><form method="dialog"><button>Close</button></form></div><canvas id="big"></canvas></dialog>
 <dialog id="sheet">
 <div class="bar">Texture atlas<form method="dialog"><button>Close</button></form></div>
@@ -735,13 +743,12 @@ function hand(){return space||$('hand').classList.contains('on')}
 const cornerNames=['top left','top right','bottom right','bottom left']
 function updateGuide(){
  const pan=$('hand').classList.contains('on'),count=draft?.length||0
- $('stepCount').textContent=pan?'Pan':draft?(count+1)+' / 4':active?'Edit':'Start'
- const hint=pan?'Drag the image · Click Pan to return':draft?'Click '+cornerNames[count]+' corner':active?'Drag corners to adjust perspective':'Click top left corner to start'
+ $('stepCount').textContent=!pan&&draft?(count+1)+' / 4':''
+ const hint=!pan&&draft?cornerNames[count]:''
  if($('instruction').textContent!==hint)$('instruction').textContent=hint
  $('undoPoint').hidden=!count||pan
  $('cancelPoint').hidden=!draft||pan||(!count&&!active)
  $('add').hidden=!!draft&&!pan
- $('tip').textContent=pan?'Pan':draft?'Four corners clockwise · Esc cancels':active?'Click empty space to start another region · N to overlap':'N · New region'
  view.style.cursor=hand()?'grab':'crosshair'
 }
 function startRegion(){
@@ -862,7 +869,6 @@ $('removeSource').onclick=()=>{
  else{
  current=-1;photo=pixels=active=draft=hover=null;W=H=0
  $('info').textContent=$('fileName').textContent=''
- $('tip').textContent='Ready'
  ctx.clearRect(0,0,vw,vh)
  }
  refresh()
@@ -952,7 +958,7 @@ for(let id of ['save','all','copy'])$(id).onclick=async()=>{
  let fmt=$('format').value.toLowerCase(),type='image/'+fmt,ext=fmt==='jpeg'?'jpg':fmt
  let filename=q=>q.name.replace(/[\\/:*?"<>|]/g,'_')+'.'+ext
  if(id==='copy'){
- await navigator.clipboard.write([new ClipboardItem({'image/png':encode(active,'image/png')})]);status='Copied'
+ await navigator.clipboard.write([new ClipboardItem({'image/png':encode(active,'image/png')})])
  }else if(id==='save')download(await encode(active,type),filename(active))
  else{
  const files={}
@@ -1356,7 +1362,9 @@ function switchMode(next,follow=true){
  const leaving=mode==='draw'
  if(leaving){
  if(stroke)return
+ resetPicker()
  if(follow)focusDrawing(next)
+ $('info').textContent=photo?W+' × '+H+' px':''
  if(next==='fx'&&!active)next='edit'
  }
  mode=next
@@ -2152,7 +2160,6 @@ function setFamily(index){
  $('presets').replaceChildren()
  $('colorMode').selectedIndex=index===2?3:0
  $('genSet').textContent=['Threshold pack ZIP','Noise pack ZIP','Pattern pack ZIP'][index]
- $('genPanel').querySelectorAll('.bar:not(:first-child),.bar:not(:first-child)+.hint').forEach(el=>el.hidden=index!==0)
  showColors()
  for(const i of families[index]){
  const [title,n]=methods[i],b=document.createElement('button')
@@ -2212,7 +2219,7 @@ $('stack').onclick=()=>{
 $('clearLayer').onclick=()=>{
  layer=null
  $('mix').disabled=$('clearLayer').disabled=true
- $('layerInfo').textContent='Pin a map, then choose another.'
+ $('layerInfo').textContent=''
  generate()
 }
 setFamily(0)
@@ -2454,6 +2461,7 @@ function applyZoom(){
  $('pixelLines').hidden=!$('showGrid').checked||z<5
  drawSelection()
  $('actual').textContent=Math.round(z*100)+'%'
+ previewBrush()
 }
 function zoomArt(scale,x=board.clientWidth/2,y=board.clientHeight/2){
  const z=clamp(scale,.01,128)
@@ -2605,15 +2613,111 @@ $('mergeLayer').onclick=()=>{
 }
 
 const hotkeys={b:'Pencil',e:'Eraser',i:'Pick',g:'Fill',l:'Line',r:'Rectangle',o:'Ellipse',s:'Select',q:'Lasso',w:'Wand',m:'Move',h:'Pan'}
+const brushGhost=$('brushGhost')
+let optionHeld=false,holdI=false,pickPointer=null,brushPoint=null
+function showPicker(held){
+ optionHeld=held
+ const picking=held||holdI||pickPointer!==null
+ if(!picking&&stroke?.tool==='Pick'){
+ const {id,start,gesture,secondary}=stroke
+ if(gesture)sampleInk(start,secondary)
+ stroke=null
+ if(board.hasPointerCapture(id))board.releasePointerCapture(id)
+ }
+ board.classList.toggle('picking',picking)
+ for(const el of $('toolList').children)el.classList.toggle('selected',el.textContent===(picking?'Pick':tool))
+ previewBrush()
+}
+function resetPicker(){
+ holdI=false;pickPointer=null;brushPoint=null
+ showPicker(false)
+}
+function brushWidth(){return clamp(Math.round(+$('brush').value),1,128)}
+function previewBrush(){
+ const size=stroke?.size||brushWidth()
+ if($('brushSize').textContent!==size+' px')$('brushSize').textContent=size+' px'
+ const visible=mode==='draw'&&doc&&brushPoint&&!panKey&&!board.classList.contains('picking')&&
+ ['Pencil','Eraser','Line','Rectangle','Ellipse'].includes(tool)&&(!stroke||stroke.size)&&currentLayer().visible&&!currentLayer().locked
+ const p=visible&&atPixel(brushPoint)
+ if(!p||p.x<0||p.y<0||p.x>=doc.w||p.y>=doc.h){
+ brushGhost.hidden=true;board.classList.remove('brushing');return
+ }
+ const w=board.clientWidth,h=board.clientHeight,z=doc.z,r=Math.floor(size/2)
+ if(brushGhost.width!==w||brushGhost.height!==h){brushGhost.width=w;brushGhost.height=h}
+ brushGhost.hidden=false
+ board.classList.toggle('brushing',z>=4)
+ const g=brushGhost.getContext('2d')
+ g.clearRect(0,0,w,h)
+ g.save()
+ g.translate(Math.round(doc.x),Math.round(doc.y))
+ g.fillStyle=stroke?.color||$('ink').value
+ const erase=tool==='Eraser'
+ const mask=stroke?.mask??+$('brushMask').value
+ const layer=currentLayer()
+ const alpha=layer.alphaLock
+ g.globalAlpha=erase ? .3 : layer.opacity/100
+ if(erase)g.fillStyle='#ffffff'
+ const x=p.x-r,y=p.y-r
+ if(!stroke&&!alpha&&!selection&&mask===1&&!$('wrap').checked&&!$('symX').checked&&!$('symY').checked){
+ const x0=Math.max(0,x),y0=Math.max(0,y)
+ g.fillRect(x0*z,y0*z,(Math.min(x+size,doc.w)-x0)*z,(Math.min(y+size,doc.h)-y0)*z)
+ }else if(!stroke&&!(erase&&layer.alphaLock)){
+ visitBrush(p.x,p.y,size,mask,(i,j)=>{
+ if(selection&&!insidePixels(selection,i,j))return
+ g.fillRect(i*z,j*z,z,z)
+ })
+ if(alpha){
+ g.globalAlpha=1;g.globalCompositeOperation='destination-in'
+ g.imageSmoothingEnabled=false
+ g.drawImage(layer.c,0,0,doc.w*z,doc.h*z)
+ g.globalCompositeOperation='source-over'
+ }
+ }
+ g.globalAlpha=1
+ const left=Math.round(x*z),top=Math.round(y*z),span=Math.max(1,Math.round(size*z))
+ g.strokeStyle='#101218';g.lineWidth=3
+ g.strokeRect(left-1.5,top-1.5,span+3,span+3)
+ g.strokeStyle='#fff';g.lineWidth=1
+ g.strokeRect(left-1.5,top-1.5,span+3,span+3)
+ g.restore()
+}
+function trackBrush(e){
+ brushPoint=e.pointerType==='touch'?null:{clientX:e.clientX,clientY:e.clientY}
+ previewBrush()
+}
+board.onpointerenter=trackBrush
+board.onpointerleave=()=>{brushPoint=null;previewBrush()}
+$('tools').addEventListener('input',previewBrush)
+$('tools').addEventListener('change',previewBrush)
+function sampleInk(p,secondary){
+ if(p.x<0||p.y<0||p.x>=doc.w||p.y>=doc.h)return
+ const rgba=art.getContext('2d').getImageData(p.x,p.y,1,1).data
+ if(!rgba[3])return
+ if(secondary)$('ink2').value=rgbHex(rgba)
+ else ink(rgbHex(rgba))
+}
 function chooseTool(name){
- tool=name
+ tool=name==='Pick'?'Pencil':name
  $('wandOptions').hidden=name!=='Wand'
  if(doc)drawSelection()
- for(const el of $('toolList').children)el.classList.toggle('selected',el.textContent===name)
+ showPicker(optionHeld)
  board.style.cursor=name==='Pan'?'grab':name==='Move'?'move':'crosshair'
 }
 for(const [key,name] of Object.entries(hotkeys)){
- const b=document.createElement('button');b.textContent=name;b.title=key.toUpperCase();b.onclick=()=>chooseTool(name)
+ const b=document.createElement('button');b.textContent=name;b.title=name==='Pick'?'I · Hold Option / Alt':key.toUpperCase();b.onclick=()=>chooseTool(name)
+ if(name==='Pick'){
+ b.onclick=null;b.title='Hold and drag to sample · Option / Alt / I'
+ b.onpointerdown=e=>{
+ if(stroke)return
+ pickPointer=e.pointerId;b.setPointerCapture(pickPointer);showPicker(optionHeld)
+ }
+ b.onpointermove=e=>{if(pickPointer===e.pointerId)sampleInk(atPixel(e),false)}
+ b.onlostpointercapture=b.onpointercancel=b.onpointerup=e=>{
+ if(pickPointer!==e.pointerId)return
+ if(e.type==='pointerup')sampleInk(atPixel(e),false)
+ pickPointer=null;showPicker(optionHeld)
+ }
+ }
  $('toolList').append(b)
 }
 chooseTool(tool)
@@ -2631,15 +2735,23 @@ function runLine(a,b,stamp){
  if(d<=dx){err+=dx;y+=sy}
  }
 }
+function visitBrush(x,y,size,mask,mark){
+ const {w,h}=doc,r=Math.floor(size/2)
+ const wrap=$('wrap').checked,mx=$('symX').checked,my=$('symY').checked
+ function visit(i,j){
+ if(wrap){i=(i%w+w)%w;j=(j%h+h)%h}
+ if(i<0||j<0||i>=w||j>=h||mask<1&&bayer(i,j,4)>=mask)return
+ mark(i,j)
+ }
+ for(let i=x-r;i<x-r+size;i++)for(let j=y-r;j<y-r+size;j++){
+ visit(i,j)
+ if(mx)visit(w-1-i,j)
+ if(my)visit(i,h-1-j)
+ if(mx&&my)visit(w-1-i,h-1-j)
+ }
+}
 function stamp(x,y){
  const {g,size,mask,tool:t}=stroke
- const w=doc.w,h=doc.h
- function mark(i,j){
- if($('wrap').checked){i=(i%w+w)%w;j=(j%h+h)%h}
- if(i<0||j<0||i>=w||j>=h||mask<1&&bayer(i,j,4)>=mask)return
- if(t==='Eraser')g.clearRect(i,j,1,1)
- else g.fillRect(i,j,1,1)
- }
  if(currentLayer().alphaLock)g.globalCompositeOperation='source-atop'
  const r=Math.floor(size/2)
  if(mask===1&&!$('wrap').checked&&!$('symX').checked&&!$('symY').checked){
@@ -2647,12 +2759,10 @@ function stamp(x,y){
  else g.fillRect(x-r,y-r,size,size)
  return
  }
- for(let i=x-r;i<x-r+size;i++)for(let j=y-r;j<y-r+size;j++){
- mark(i,j)
- if($('symX').checked)mark(w-1-i,j)
- if($('symY').checked)mark(i,h-1-j)
- if($('symX').checked&&$('symY').checked)mark(w-1-i,h-1-j)
- }
+ visitBrush(x,y,size,mask,(i,j)=>{
+ if(t==='Eraser')g.clearRect(i,j,1,1)
+ else g.fillRect(i,j,1,1)
+ })
 }
 function bucket(p){
  const {g,color}=stroke,{w,h}=doc
@@ -2742,13 +2852,22 @@ board.onwheel=e=>{
 board.onpointerdown=e=>{
  if(stroke)return
  const p=atPixel(e)
- if(panKey||e.button===1||tool==='Pan'){
+ if(optionHeld!==(!e.shiftKey&&e.altKey))showPicker(e.altKey&&!e.shiftKey)
+ const pick=optionHeld||holdI
+ if(panKey||e.button===1||tool==='Pan'&&!pick){
  board.setPointerCapture(e.pointerId)
  stroke={tool:'Pan',dx:doc.x-e.clientX,dy:doc.y-e.clientY,id:e.pointerId}
  return
  }
- if(e.target.dataset.corner){beginPixelMove(p,e,e.target.dataset.corner);return}
+ if(!pick&&e.target.dataset.corner){beginPixelMove(p,e,e.target.dataset.corner);return}
  if(p.x<0||p.y<0||p.x>=doc.w||p.y>=doc.h)return
+ if(pick){
+ board.setPointerCapture(e.pointerId)
+ const gesture=optionHeld&&!holdI&&(tool==='Move'||pixelSelector())
+ stroke={tool:'Pick',id:e.pointerId,start:p,gesture,secondary:e.button===2}
+ if(!gesture)sampleInk(p,stroke.secondary)
+ return
+ }
  if(tool==='Move'){beginPixelMove(p,e);return}
  if(pixelSelector()){
  const how=e.shiftKey?(e.altKey?'and':'add'):e.altKey?'sub':$('selectMode').value
@@ -2760,11 +2879,6 @@ board.onpointerdown=e=>{
  stroke={id:e.pointerId,tool,start:p,points:[p],before:selection,how}
  previewPixels(p);return
  }
- if(e.altKey||tool==='Pick'){
- const rgba=art.getContext('2d').getImageData(p.x,p.y,1,1).data
- if(rgba[3])ink(rgbHex(rgba))
- return
- }
  if(currentLayer().locked){message('Unlock this layer to edit');return}
  if(currentLayer().alphaLock&&tool==='Eraser'){message('Disable Lock alpha to erase');return}
  if(!currentLayer().visible){message('Enable the layer first');return}
@@ -2773,15 +2887,32 @@ board.onpointerdown=e=>{
  const old=currentLayer().c,g=writable()
  if(selection&&tool!=='Fill'){g.save();clipPixels(g,selection)}
  const color=g.fillStyle=e.button===2?$('ink2').value:$('ink').value
- stroke={tool,id:e.pointerId,start:p,last:p,old,g,color,size:clamp(Math.round(+$('brush').value),1,128),mask:+$('brushMask').value}
+ stroke={tool,id:e.pointerId,start:p,last:p,old,g,color,size:brushWidth(),mask:+$('brushMask').value}
  if(tool==='Pencil'&&stroke.size===1&&$('perfectPen').checked)stroke.pen={marked:new Set()}
  trace(p)
 }
 board.onpointermove=e=>{
+ if(optionHeld&&!e.altKey)showPicker(false)
+ trackBrush(e)
  const p=atPixel(e)
  $('coords').textContent=p.x+', '+p.y
  if(!stroke&&pixelSelector())board.style.cursor=selection&&insidePixels(selection,p.x,p.y)&&!e.shiftKey&&$('selectMode').value==='new'?'move':'crosshair'
  if(!stroke||stroke.id!==e.pointerId)return
+ if(stroke.tool==='Pick'){
+ const {gesture,start,secondary}=stroke
+ if(!gesture){sampleInk(p,secondary);return}
+ if(start.x===p.x&&start.y===p.y)return
+ stroke=null
+ if(tool==='Move'||selection&&insidePixels(selection,start.x,start.y)&&$('selectMode').value==='new'){
+ if(!beginPixelMove(start,{pointerId:e.pointerId,altKey:true}))return
+ }else if(tool==='Wand'){
+ combinePixels(wandPixels(start),'sub',selection);return
+ }else{
+ stroke={tool,id:e.pointerId,start,points:[start],before:selection,how:'sub'}
+ previewPixels(start)
+ }
+ showPicker(false)
+ }
  if(stroke.tool==='Move'){dragPixels(p,e.shiftKey);return}
  if(stroke.points){previewPixels(p);return}
  if(stroke.tool==='Pan'){doc.x=stroke.dx+e.clientX;doc.y=stroke.dy+e.clientY;applyZoom()}
@@ -2793,15 +2924,22 @@ board.onpointermove=e=>{
 }
 board.onpointerup=board.onlostpointercapture=board.onpointercancel=e=>{
  if(stroke?.id!==e.pointerId)return
+ if(stroke.tool==='Pick'){
+ if(e.type==='pointerup')sampleInk(atPixel(e),stroke.secondary)
+ stroke=null
+ return
+ }
  if(stroke.points||stroke.tool==='Move'){
  if(e.type==='pointerup'){
  if(stroke.points)previewPixels(atPixel(e))
  else dragPixels(atPixel(e),e.shiftKey)
  }
- finishPixels(e.type!=='pointerup');return
+ finishPixels(e.type!=='pointerup');showPicker(e.altKey&&!e.shiftKey);return
  }
  stroke.g?.restore();stroke=null;updateLayers()
 }
+board.addEventListener('pointerup',previewBrush)
+board.addEventListener('pointerdown',previewBrush)
 function paletteView(){
  queueMicrotask(()=>{if(typeof scheduleWorkspace==='function')scheduleWorkspace()})
  selected=clamp(selected,0,swatchSet.length-1)
@@ -2858,7 +2996,7 @@ $('paletteForm').onsubmit=e=>{
  if(!name)return
  if(Object.hasOwn(savedPalettes,name)&&!confirm('Replace palette '+name+'?'))return
  savedPalettes={...savedPalettes,[name]:swatchSet.slice()}
- try{localStorage.setItem('pixelPalettes',JSON.stringify(savedPalettes));message('Palette saved')}
+ try{localStorage.setItem('pixelPalettes',JSON.stringify(savedPalettes));message()}
  catch{message('Session only. Export a palette file to keep it.')}
  palettes();$('paletteList').value='saved:'+name;$('paletteDialog').close()
 }
@@ -2948,6 +3086,11 @@ $('toEditor').onclick=()=>{
  refresh()
 }
 window.addEventListener('keydown',e=>{
+ if(mode==='draw'&&!stroke&&!document.querySelector('dialog[open]')&&e.key==='Alt'){
+ e.preventDefault()
+ showPicker(!e.shiftKey);return
+ }
+ if(optionHeld&&e.key==='Shift')showPicker(false)
  if(stroke&&e.code==='Escape'&&(stroke.points||stroke.tool==='Move')){finishPixels(true);return}
  if(mode!=='draw'||stroke||document.querySelector('dialog[open]')||['INPUT','SELECT'].includes(e.target.tagName))return
  const k=e.code.slice(3).toLowerCase()
@@ -2973,13 +3116,21 @@ window.addEventListener('keydown',e=>{
  }
  if(e.code==='Escape')$('deselect').click()
  if(e.code==='Delete'||e.code==='Backspace'){e.preventDefault();clearSelection()}
- if(e.code==='Space'){e.preventDefault();panKey=true}
+ if(e.code==='Space'){e.preventDefault();panKey=true;previewBrush()}
+ if(k==='i'){holdI=true;showPicker(optionHeld);return}
  if(hotkeys[k])chooseTool(hotkeys[k])
  if(k==='x')$('swapColors').click()
  if(e.code==='BracketLeft'||e.code==='BracketRight')$('brush').value=clamp(+$('brush').value+(e.code==='BracketLeft'?-1:1),1,128)
+ if(k==='x'||e.code.startsWith('Bracket'))previewBrush()
 })
-window.addEventListener('keyup',e=>{if(e.code==='Space')panKey=false})
-window.addEventListener('blur',()=>panKey=false)
+window.addEventListener('keyup',e=>{
+ if(e.code==='Space'){panKey=false;previewBrush()}
+ if(e.code==='KeyI'){holdI=false;showPicker(optionHeld)}
+ if(e.key==='Alt'||e.code==='AltLeft'||e.code==='AltRight')showPicker(false)
+ else if(e.key==='Shift')showPicker(mode==='draw'&&e.altKey&&!stroke)
+})
+window.addEventListener('blur',()=>{panKey=false;resetPicker()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden)resetPicker()})
 window.addEventListener('drop',e=>{if(mode==='draw'&&e.dataTransfer.files.length)openDrawings(e.dataTransfer.files)})
 window.addEventListener('paste',e=>{if(mode==='draw')openDrawing(e.clipboardData.files[0])})
 new ResizeObserver(()=>{if(mode==='draw'&&doc&&!doc.z)fitArt()}).observe(board)
@@ -3102,7 +3253,6 @@ function pixelOutline(a){
  return d
 }
 function drawSelection(){
- if(mode==='draw')$('tip').textContent=tool==='Move'?(selection?'Drag corners to resize · Alt drag to copy · Esc to cancel':'Drag layer · Arrows to nudge'):pixelSelector()?(selection?'Drag to move · Alt drag to copy · M to resize':'Shift to add · Alt to subtract · Shift + Alt to intersect'):'B pencil · E erase · S select · M move · Space pan'
  const box=$('selection')
  box.hidden=!selection
  for(const id of ['deselect','copyPixels','cutPixels'])$(id).disabled=!selection
@@ -3238,7 +3388,7 @@ $('copyArt').onclick=()=>{
  const a=selection||pixelBounds()
  artClip={c:extractPixels(a),x:a.x,y:a.y}
  $('pasteArt').disabled=false
- message('Copied layer pixels · '+a.w+' × '+a.h)
+ message()
 }
 $('cutArt').onclick=()=>{if(editPixels()){$('copyArt').click();clearSelection()}}
 $('pasteArt').onclick=()=>{
@@ -3463,13 +3613,9 @@ function restoreWorkspace(s,asset){
 }
 const sessionAssets=new WeakMap(),sessionStatus=$('saveStatus')
 let sessionDB,sessionReady=false,sessionVersion=0,sessionKeys=new Set(),sessionSignature='',sessionTimer,sessionLoading=true
-function sessionMessage(text,failed=false){
- sessionStatus.textContent=text
- sessionStatus.classList.toggle('failed',failed)
-}
 function sessionFailure(error){
  console.error('Workspace',error)
- sessionMessage(error?.name==='ConstraintError'?'Changed in another tab · reload':error?.name==='QuotaExceededError'?'Storage full · not saved':'Autosave unavailable',true)
+ sessionStatus.textContent=error?.name==='ConstraintError'?'Changed in another tab · reload':error?.name==='QuotaExceededError'?'Storage full · not saved':'Autosave unavailable'
  sessionReady=false
 }
 function writeWorkspace(){
@@ -3491,12 +3637,10 @@ function writeWorkspace(){
  const state=workspaceSnapshot(asset),signature=JSON.stringify(state)
  if(signature===sessionSignature)return
  const version=sessionVersion+1
- sessionMessage('Saving…')
  tx=sessionDB.transaction('workspace','readwrite')
  const store=tx.objectStore('workspace')
  tx.onabort=()=>{if(sessionReady)sessionFailure(tx.error)}
  store.add(true,version)
- tx.oncomplete=()=>{if(version===sessionVersion&&sessionReady)sessionMessage('Saved locally')}
  for(const [id,value] of fresh){
  if(value instanceof HTMLCanvasElement){
  const {width:w,height:h}=value
@@ -3556,9 +3700,7 @@ async function startWorkspace(){
  sessionKeys=new Set(saved.keys);sessionVersion=saved.version
  sessionSignature=JSON.stringify(saved.state)
  restoreWorkspace(saved.state,id=>assets.get(id))
- sessionMessage('Saved locally')
  }else{
- sessionMessage('')
  sessionSignature=JSON.stringify(workspaceSnapshot(()=>null))
  }
  sessionReady=true
