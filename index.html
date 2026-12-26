@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title></title>
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAERlWElmTU0AKgAAAAgAAYdpAAQAAAABAAAAGgAAAAAAA6ABAAMAAAABAAEAAKACAAQAAAABAAAAIKADAAQAAAABAAAAIAAAAACshmLzAAABNUlEQVRYCe2XPw4BQRTGZ0SWQqfbpSQSjc4l3MABnMkB3MAldBqJULLb6RRoxnzWvDwTkd3wKMwU5s++eb9vv92VeUr9e9NPDIjiuDPRWo+N0n2tVeNJTOElY9RRK7MyxsyybDu1Gy9884OAZrOb1OpqbuEDHvSpsRWxPJ/U6HDYpC5nxQ1sH0nCwcGNgQEW5mgk4G67yJ3nqPwXIsByayQAz9wtSvecRQLwwkmDXX7OIgHvvu0ueZGes0hAkY0SMUFAtayt+9365ZZWu/fyun8xPILgQHDg5w6U/h8o+537370//7kDQQA5gNOr/3yk5pxFAnB0lgL6eTmLBODc7gdKzTmL1wVRnHQXOLVKgZEXtUGWboZ2eCtQyAEsoGhAAAIlGnKDYXNTdcQdcMyvlmYO+r/9FRlIW4BaCGtsAAAAAElFTkSuQmCC">
+<link rel="stylesheet" href="style.css">
+<body class="empty">
+<header>
+<div id="tabs"><button class="on" id="editTab">Extract</button><button id="fxTab" disabled>Postprocess</button><button id="genTab">Generator</button><button id="drawTab">Draw</button></div><span id="fileName"></span><span class="grow"></span>
+<button id="open">Add images</button><button id="help">Keys</button>
+<input id="file" multiple type="file" accept="image/*" hidden>
+</header>
+<main>
+<div id="tray"><select id="sources" aria-label="Source image"></select><button id="whole">Full image</button><button id="removeSource" title="Remove this image and its regions from the editor">Remove source</button><div id="count">Regions <b>0</b></div><div id="list"></div>
+</div>
+<section>
+<div id="perspective"><span id="stepCount"></span><span id="instruction" class="grow" aria-live="polite"></span><button id="undoPoint" title="Backspace">Undo point</button><button id="cancelPoint" title="Esc">Cancel</button><button id="add" title="Start a new outline (N)">New region</button></div>
+<div id="stage"><canvas id="view"></canvas>
+<div id="home">
+<button id="drop" aria-label="Drop or open image">Drop an image here</button>
+<div class="row"><button id="browse">Open image</button><button id="paste">Paste</button></div>
+</div>
+</div>
+<nav><button id="hand">Pan</button><button id="grid">Grid</button><span class="grow"></span><button id="minus" aria-label="Zoom out">−</button><button id="zoom" title="Actual size (100%)">100%</button><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button></nav>
+</section>
+<div id="effects">
+<div id="fxStage"><canvas id="fxImage"></canvas></div>
+<div class="row"><button id="retouch">Retouch</button><button id="before">Original</button><button id="tiles3">Tile 3 × 3</button><button id="resetFx">Reset</button></div>
+</div>
+<aside>
+<div class="bar"><span id="number"></span><button id="repeat" title="Seamless preview">3 × 3</button><button id="expand">Expand</button></div>
+<canvas id="preview" title="Expand preview"></canvas>
+<div id="fxPanel" class="group">
+<label>Quantization<select id="colors"><option value="0">Off</option><option>16</option><option>32</option><option>64</option><option>256</option></select></label>
+<label>Dithering<select id="dither"><option value="">Off</option><option value="bayer">Bayer 4 × 4</option><option value="fs">Floyd–Steinberg</option></select></label>
+<div id="ditherControls">
+<label>Strength <input id="strength" type="range" min="0" max="200"><output id="strengthOut"></output></label>
+<div id="patternControls">
+<label>Map size<select id="matrix"></select></label>
+<label>Scale (px)<input id="pitch" type="number" min="1" max="128"></label>
+<label>Seed<input id="noiseSeed" type="number" min="0" max="4294967295"></label>
+<label>Cells<input id="frequency" type="number" min="1" max="64"></label>
+<label>Contrast<input id="maskContrast" type="range" min="0" max="300"></label>
+<div class="row"><label>X<input type="number" id="phaseX" min="-8192" max="8192"></label><label>Y<input type="number" id="phaseY" min="-8192" max="8192"></label></div>
+<div class="row"><label>Invert<input type="checkbox" id="reverse"></label><label>Uniform ranks<input type="checkbox" id="uniform"></label></div>
+<canvas id="maskStrip" width="300" height="36"></canvas>
+</div></div>
+<label>15-bit RGB<input id="retro" type="checkbox"></label>
+<label>Pixel block<input id="block" type="number" min="1" max="256" value="1"></label>
+<label>Alpha cutout<input type="checkbox" id="cut"></label>
+<label>Key color<input type="color" id="keyColor" value="#00ff00"><button id="pick">Pick</button></label>
+<label>Tolerance<input id="tolerance" type="range" min="0" max="255" value="16"></label>
+<canvas id="swatches" height="12"></canvas><button id="palette">Save palette PNG</button></div>
+<div class="group transforms">
+<div class="row"><button id="left">Left 90°</button><button id="right">Right 90°</button><button id="flat">Reset bend</button></div>
+<div class="row"><button id="flipX" title="Mirror horizontally (H)">Mirror X</button><button id="flipY" title="Mirror vertically (V)">Mirror Y</button></div>
+<div class="row"><button id="paintRegion">Retouch</button><button id="dup">Duplicate</button><button id="del">Delete</button></div>
+</div><div class="group">
+<div class="row"><select id="filter" aria-label="Sampling"><option value="nearest">No Filter</option><option value="bilinear">Bilinear</option></select><select id="pot" aria-label="Power of two"><option value="">Power of 2</option><option value="round">Nearest</option><option>8</option><option>16</option><option>32</option><option>64</option><option>128</option><option>256</option><option>512</option><option>1024</option><option>2048</option><option>4096</option></select></div>
+<div class="row rule">Size (px)<label><input id="auto" type="checkbox"> Auto</label></div>
+<div class="row"><input id="w" aria-label="Width" type="number" min="1" max="8192">×<input id="h" aria-label="Height" type="number" min="1" max="8192"></div>
+</div><div class="group">
+<div class="row"><input placeholder="Filename" id="name" aria-label="File name"><select id="format" aria-label="Format"><option>PNG</option><option>JPEG</option><option>WebP</option></select></div>
+<div class="row rule"><button id="copy">Copy</button><button id="save" class="on">Save</button></div>
+</div><div class="row"><button id="all">Export ZIP</button><button id="atlas">Atlas</button></div>
+</aside>
+</main>
+<div id="generator">
+<div id="library"><div class="row" id="families"><button>Dither</button><button>Noise</button><button>Patterns</button></div><div id="presets"></div></div>
+<div id="genStage"><div id="genFrame"><canvas id="pattern"></canvas></div><div class="row" id="maskTools"><label><input id="maskToggle" type="checkbox"> Fade preview</label><input id="coverage" aria-label="Coverage" type="range" min="0" max="100" value="50"><output id="coverageText">50%</output></div><canvas id="ramp"></canvas><div class="row"><span id="genInfo"></span><button id="genRepeat">Tile 3 × 3</button></div></div>
+<div id="genPanel"><div class="bar" id="genTitle">Threshold map</div>
+<label>Size<select id="genSize"></select></label>
+<label>Seed<input id="seed" type="number" min="0" max="4294967295" value="42"></label>
+<label>Cells<input id="cells" type="number" min="1" max="64" value="6"></label>
+<label>Octaves<input id="octaves" type="number" min="1" max="8" value="4"></label>
+<div id="parameters"></div>
+<label>Contrast<input type="range" min="0" max="300" value="100" id="contrast"></label>
+<label>Output<select id="colorMode"><option>Grayscale</option><option>Black &amp; white</option><option>Gradient</option><option>Palette</option></select></label>
+<label>Threshold<input id="threshold" type="range" min="1" max="254" value="128"></label>
+<div id="colorTools">
+<label>Colors<select id="scheme"></select></label>
+<div id="stops"></div>
+</div>
+<label>Invert<input id="invert" type="checkbox"></label>
+<label>Uniform ranks<input id="rank" type="checkbox"></label>
+<button id="shuffle">Random seed</button>
+<div class="row"><button id="stack">Pin layer</button><button id="clearLayer" disabled>Clear</button></div>
+<label id="layerLabel">Mix<input type="range" min="0" max="100" value="35" id="mix" disabled></label>
+<span id="layerInfo" class="hint">Pin a map, then choose another.</span>
+<button id="sendDither">Apply to region</button><button id="genSet">Preset pack ZIP</button>
+<div class="bar">Unity import</div><div class="hint">Point · Repeat · sRGB off<br>Compression off · Mipmaps off<br>Sample red channel</div><div id="genActions" class="row"><button id="genAdd">Add as source</button><button id="genSave" class="on">Save PNG</button></div>
+</div></div>
+<div id="paint">
+<div id="paintTop">
+<button id="blank">New</button><button id="openPaint">Open</button><input id="artFile" multiple type="file" accept="image/*,.json" hidden>
+<button id="fromRegion">From texture</button><button id="fromMap">From generator</button>
+<span class="grow"></span><button id="project">Save project</button><button id="toEditor">Add as source</button><button id="artPNG" class="on">Save PNG</button></div>
+<div id="tabRow"><div id="documents" role="tablist" aria-label="Open drawings"></div><button id="plusArt" title="New drawing" aria-label="New drawing">+</button></div>
+<div id="tools">
+<div id="toolList"></div>
+<div id="wandOptions" hidden><label>Tolerance<input id="wandRange" type="number" value="0" min="0" max="255"></label><label>Adjacent<input id="adjacent" type="checkbox" checked></label></div>
+<label>Size<input type="number" id="brush" min="1" max="128" value="1"></label>
+<label title="Remove corner pixels in 1 px pencil strokes">Pixel perfect<input type="checkbox" id="perfectPen"></label>
+<label>Filled<input type="checkbox" id="solid"></label>
+<label>Mirror X<input type="checkbox" id="symX"></label>
+<label>Mirror Y<input type="checkbox" id="symY"></label>
+<label>Pixel grid<input type="checkbox" id="showGrid"></label>
+<label>Wrap<input type="checkbox" id="wrap"></label>
+<select id="brushMask" aria-label="Brush pattern"><option value="1">Solid brush</option><option value="0.25">Dither 25%</option><option value="0.5">Dither 50%</option><option value="0.75">Dither 75%</option></select>
+</div>
+<div id="workspace">
+<div id="pixelActions">
+<select id="selectMode" aria-label="Selection mode"><option value="new">Replace</option><option value="add">Add</option><option value="sub">Subtract</option><option value="and">Intersect</option></select>
+<button id="allPixels">All</button><button id="invertPixels">Invert</button>
+<span></span><button id="flipPixelsX">Flip H</button><button id="flipPixelsY">Flip V</button><button id="turnPixels">Rotate 90°</button>
+<span></span><button id="copyPixels">Copy to layer</button><button id="cutPixels">Cut to layer</button>
+</div>
+<div id="board"><div id="paper"><canvas id="art"></canvas><div id="pixelLines"></div><div id="selection" hidden><svg id="edges" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg"><path/><path/></svg></div></div></div></div>
+<div id="paintRight">
+<div class="bar">Palette<button id="foldPalette" aria-expanded="true">Collapse</button></div>
+<div class="row"><input type="color" id="ink" value="#e5e3dc" aria-label="Foreground"><input id="hex" maxlength="7" value="#e5e3dc" aria-label="Hex"><button id="swapColors" title="Swap (X)">Swap</button><input type="color" id="ink2" value="#191c25" aria-label="Background"></div>
+<div id="paletteBody"><select id="paletteList" aria-label="Palettes"></select>
+<div id="colorGrid"></div>
+<div class="row"><button id="putColor">Add</button><button id="setColor">Replace</button><button id="rmColor">Remove</button></div>
+<div class="row"><button id="getColors">Extract</button><button id="keepColors">Save as</button><button id="readColors">Import</button></div>
+<input type="file" id="colorFile" accept=".gpl,.json,.hex,.png" hidden>
+<div class="row"><select id="palType" aria-label="Palette format"><option>GPL</option><option>PNG</option><option>HEX</option><option>JSON</option></select><button id="outColors">Export</button></div>
+</div>
+<div class="bar" id="layersHeading">Layers <span id="layerCount"></span><span class="grow"></span><button id="renameLayer">Rename</button></div>
+<div class="row"><select id="blendLayer" aria-label="Blend mode"></select><button id="lockAlpha" aria-pressed="false" title="Protect transparent pixels">Lock alpha</button></div>
+<div class="row" id="opacityBar"><label for="alphaLayer">Opacity</label><input type="range" id="alphaLayer" min="0" max="100" value="100"><input id="opacityNumber" aria-label="Opacity percent" type="number" min="0" max="100" value="100">%</div>
+<div id="layerList" aria-label="Layers"></div>
+<div class="row" id="layerActions"><button id="newLayer">New</button><button id="copyLayer" title="Duplicate layer (⌘ J)">Duplicate</button><button id="mergeLayer" title="Merge down (⌘ E)">Merge</button><button id="deleteLayer">Delete</button></div>
+<div id="layerMenu" hidden><button data-action="renameLayer">Rename</button><button data-action="copyLayer">Duplicate</button><button data-action="upLayer" id="upLayer">Move up</button><button data-action="downLayer" id="downLayer">Move down</button><button data-action="mergeLayer">Merge down</button><button data-action="deleteLayer">Delete</button></div>
+</div>
+<div id="paintBottom"><button id="copyArt">Copy</button><button id="cutArt">Cut</button><button id="pasteArt" disabled>Paste</button><button id="deselect">Deselect</button><button id="undoArt">Undo</button><button id="redoArt">Redo</button><span id="coords"></span><span class="grow"></span><button id="artMinus">−</button><button id="actual">100%</button><button id="artPlus">+</button><button id="fitArt">Fit</button></div>
+</div>
+<dialog id="artGuide"><div class="bar">Draw controls</div><dl>
+<dt>B / E / I / G</dt><dd>Pencil / eraser / pick / fill</dd>
+<dt>L / R / O</dt><dd>Line / rectangle / ellipse</dd>
+<dt>S / Q / W</dt><dd>Rectangle / lasso / magic wand</dd>
+<dt>Shift / Alt</dt><dd>Add / subtract from outside · both to intersect</dd>
+<dt>Drag inside</dt><dd>Move pixels · Alt to duplicate</dd>
+<dt>M</dt><dd>Move selection or layer · drag corners to resize</dd>
+<dt>Arrows</dt><dd>Nudge · Shift for 10 px</dd>
+<dt>Ctrl / ⌘ A, D</dt><dd>Select all / deselect · Shift + Ctrl / ⌘ I to invert</dd>
+<dt>Ctrl / ⌘ J</dt><dd>Copy selection to layer · Shift to cut</dd>
+<dt>Alt + click</dt><dd>Sample visible color</dd>
+<dt>Right click</dt><dd>Use secondary color</dd>
+<dt>X / [ / ]</dt><dd>Swap colors / brush size</dd>
+<dt>Space + drag</dt><dd>Pan</dd>
+<dt>Scroll</dt><dd>Zoom around cursor</dd>
+<dt>Ctrl / ⌘ C, X, V</dt><dd>Copy or cut current layer, paste as new layer</dd>
+<dt>Esc / Delete</dt><dd>Cancel drag or deselect / clear pixels</dd>
+<dt>Ctrl / ⌘ Z</dt><dd>Undo · Shift to redo</dd>
+<dt>Drag layer</dt><dd>Reorder · double-click name to rename</dd>
+<dt>Alt + visibility</dt><dd>Isolate a layer or restore visibility</dd>
+<dt>Ctrl / ⌘ J, E</dt><dd>Duplicate layer, merge down</dd>
+<dt>Ctrl / ⌘ [ or ]</dt><dd>Move layer down or up</dd>
+<dt>Ctrl / ⌘ S</dt><dd>Save layered project</dd>
+</dl><form method="dialog"><button class="on">Close</button></form></dialog>
+<dialog id="newDialog"><form id="newForm"><div class="bar">New canvas</div><input id="artName" value="texture" required aria-label="Name"><label>Width<input id="artW" type="number" min="1" max="8192" value="128" required></label><label>Height<input id="artH" type="number" min="1" max="8192" value="128" required></label><div class="row"><button id="cancelArt" type="button">Cancel</button><button class="on">Create</button></div></form></dialog>
+<dialog id="paletteDialog"><form id="paletteForm"><div class="bar">Save palette</div><input id="palName" required maxlength="64" aria-label="Palette name"><div class="row"><button type="button" id="cancelPal">Cancel</button><button class="on">Save</button></div></form></dialog>
+
+<footer><span id="saveStatus" role="status">Restoring…</span><button id="undoSource" hidden>Undo removal</button><span id="tip">Ready</span><span id="error" role="status" hidden></span><span class="grow"></span><span id="info"></span></footer>
+<dialog id="large"><div class="bar"><span id="dimensions"></span><form method="dialog"><button>Close</button></form></div><canvas id="big"></canvas></dialog>
+<dialog id="sheet">
+<div class="bar">Texture atlas<form method="dialog"><button>Close</button></form></div>
+<div id="sheetBody">
+<div id="atlasLibrary">
+<div class="row">Textures<span id="atlasCount"></span></div>
+<div class="row"><button id="selectAll">Select all</button><button id="selectNone">Clear</button></div>
+<button id="restoreAtlas" hidden>Restore last</button>
+<div id="choices"></div></div>
+<div id="sheetStage"><canvas id="sheetView"></canvas><div id="sheetEmpty">Select textures to start</div></div>
+<div id="sheetOptions">
+<div id="selectedInfo">Preview</div>
+<canvas id="atlasPreview"></canvas>
+<div id="tileSize"></div>
+<div class="row" id="atlasTools"><button id="turnLeft" title="Rotate left (←)">Left 90°</button><button id="turnRight" title="Rotate right (→)">Right 90°</button><button id="removeTile" title="Remove from atlas (Delete)">Remove</button></div>
+<div class="row"><label>Layout<select id="layout"><option>Grid</option><option>Auto Pack</option></select></label><label>Edge pad (px)<input type="number" min="0" max="128" value="0" id="pad"></label></div>
+<div class="row"><label>Columns<input id="columns" type="number" min="1" value="1"></label><label>Gap (px)<input id="gap" type="number" min="0" max="1024" value="0"></label></div>
+<div class="row"><label>Width<input id="atlasW" type="number" min="1" max="16384"></label><label>Height<input id="atlasH" type="number" min="1" max="16384"></label></div>
+<div class="row" id="snapRow"><label><input id="snap" type="checkbox" checked> Snap</label><label>Step (px)<input id="step" type="number" min="1" max="1024" value="8"></label></div>
+<div class="row"><button id="pack">Rebuild</button><button id="back">Undo</button></div>
+
+<span id="position"></span><span id="sheetSize"></span>
+<button id="exportSheet" class="on">Save PNG</button>
+</div></div></dialog>
+<dialog id="guide"><div class="bar">Controls</div>
+<dl>
+<dt>Click × 4</dt><dd>Start at the top left and go clockwise. The fourth click creates the texture.</dd><dt>N</dt><dd>Start another region, even over an existing one</dd>
+<dt>Esc</dt><dd>Cancel the current outline</dd>
+<dt>Backspace</dt><dd>Undo point</dd>
+<dt>Drag</dt><dd>Move region, adjust corners or bend edges</dd>
+<dt>Space + drag</dt><dd>Pan</dd>
+<dt>Scroll</dt><dd>Zoom</dd>
+<dt>← / →</dt><dd>Rotate</dd>
+<dt>H / V</dt><dd>Mirror horizontally / vertically</dd>
+<dt>C / D</dt><dd>Copy / duplicate</dd>
+<dt>Delete</dt><dd>Remove region</dd>
+<dt>⌘ / Ctrl + Z</dt><dd>Undo</dd>
+</dl><form method="dialog"><button class="on">Close</button></form></dialog>
+<script src="fflate.js"></script><script src="app.js"></script><script src="studio.js"></script><script src="procedural.js"></script><script src="dither.js"></script><script src="generator.js"></script><script src="paint.js"></script><script src="workspace.js"></script></body></html>
